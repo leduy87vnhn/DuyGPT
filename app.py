@@ -3129,21 +3129,32 @@ class DuyGPTHandler(BaseHTTPRequestHandler):
     def stream_ollama(self, cfg, model, messages, temperature):
         collected = []
         think_filter = None if cfg["ollama_think"] else ThinkStreamFilter()
-        payload = {
-            "model": model,
-            "messages": messages,
-            "stream": True,
-            "think": cfg["ollama_think"],
-            "options": {"temperature": temperature},
-        }
-        if cfg["ollama_num_ctx"]:
-            payload["options"]["num_ctx"] = int(cfg["ollama_num_ctx"])
-        request = urllib.request.Request(
-            f"{cfg['ollama_url']}/api/chat",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(request, timeout=600) as response:
+        model_candidates = [model]
+        if cfg.get("model") and cfg["model"] not in model_candidates:
+            model_candidates.append(cfg["model"])
+        response = None
+        for candidate in model_candidates:
+            payload = {
+                "model": candidate,
+                "messages": messages,
+                "stream": True,
+                "think": cfg["ollama_think"],
+                "options": {"temperature": temperature},
+            }
+            if cfg["ollama_num_ctx"]:
+                payload["options"]["num_ctx"] = int(cfg["ollama_num_ctx"])
+            request = urllib.request.Request(
+                f"{cfg['ollama_url']}/api/chat",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                response = urllib.request.urlopen(request, timeout=600)
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404 or candidate == model_candidates[-1]:
+                    raise
+        with response:
             for raw_line in response:
                 if not raw_line.strip():
                     continue
