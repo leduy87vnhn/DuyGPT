@@ -410,20 +410,10 @@ def persona_system_prompt(system_prompt):
 
 
 def infer_child_speaker(messages):
-    patterns = [
-        r"\b(?:con|cháu|em|mình|tôi)\s+(?:là|tên là|tên)\s+(tùng|giang)\b",
-        r"\b(tùng|giang)\s+(?:đây|nè|ạ|hỏi|muốn|cần)\b",
-        r"\bbố\s+ơi[^\n.!?]*(tùng|giang)\b",
-    ]
-    for message in reversed(messages[-20:]):
-        if message.get("role") != "user":
-            continue
-        content = (message.get("content") or "").strip().lower()
-        for pattern in patterns:
-            match = re.search(pattern, content, re.IGNORECASE)
-            if match:
-                name = match.group(1).lower()
-                return "Tùng" if name == "tùng" else "Giang"
+    # Do not infer family roles or names from chat text. Those rules used to
+    # inject an unsolicited parent/child prompt even after the persona was
+    # deleted. A relationship should only be configured explicitly in a
+    # persona or supplied by a future user-controlled setting.
     return None
 
 
