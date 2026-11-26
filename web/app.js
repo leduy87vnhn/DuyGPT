@@ -78,7 +78,9 @@ function render() {
     bubble.className = "bubble";
     if (message.content) {
       const text = document.createElement("div");
-      text.textContent = message.content;
+      text.textContent = message.role === "assistant"
+        ? cleanAssistantMarkdown(message.content)
+        : message.content;
       bubble.append(text);
     }
     if (message.imageUrl) {
@@ -98,6 +100,17 @@ function render() {
   }
   els.messages.replaceChildren(thread);
   els.messages.scrollTop = els.messages.scrollHeight;
+}
+
+function cleanAssistantMarkdown(value) {
+  return String(value || "")
+    .replace(/^\s*#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*_]{3,}\s*$/gm, "")
+    .replace(/^\s*\*\s+/gm, "• ")
+    .replace(/\*\*(.*?)\*\*/gs, "$1")
+    .replace(/(?<!\w)\*([^*\n]+)\*(?!\w)/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;/g, " ");
 }
 
 function setupCollapsible(panel, toggle, storageKey, defaultCollapsed = false) {
